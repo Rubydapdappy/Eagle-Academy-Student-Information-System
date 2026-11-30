@@ -68,7 +68,7 @@
         password: pw,
         options: {
           data: { student_no: id, name: name },
-          emailRedirectTo: new URL(LOGIN_PAGE, window.location.href).href
+          emailRedirectTo: LIVE_SITE + "index.html",
         }
       });
       if (res.error) {
