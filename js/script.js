@@ -11,6 +11,8 @@
 
   function $(id) { return document.getElementById(id); }
   if (!$("loginButton") || !window.SIS || !SIS.configured) return;
+  /* Always send email links to the live site, even when testing on Live Server */
+  var LIVE_SITE = "https://rubydapdappy.github.io/Eagle-Academy-Student-Information-System/";
   var sb = SIS_DB;
   var mfa = SIS.mfa;
 
