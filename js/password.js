@@ -44,26 +44,44 @@
       message("This reset link is invalid or has expired. Please request a new one.", false);
     }
     var saving = false;
-    var save = async function () {
-      if (saving) return;
-      var pw = $("newPassword").value, confirm = $("confirmNewPassword").value;
-      if (pw.length < 8) { message("Password must be at least 8 characters.", false); return; }
-      if (pw !== confirm) { message("Passwords do not match.", false); return; }
-      saving = true; $("saveNewPassword").disabled = true;
-      try {
-        var s = await sb.auth.getSession();
-        if (!s.data || !s.data.session) { message("This reset link is invalid or has expired. Please request a new one.", false); return; }
-        var res = await sb.auth.updateUser({ password: pw });
-        if (res.error) { message(SIS.errText(res.error), false); return; }
-        await SIS.signOut();
-        SIS.flash("Password updated. You can now log in.");
-        window.location.replace("index.html");
-      } catch (err) {
-        message(SIS.errText(err), false);
-      } finally {
-        saving = false; $("saveNewPassword").disabled = false;
+var save = async function () {
+  if (saving) return;
+  var pw = $("newPassword").value, confirm = $("confirmNewPassword").value;
+  if (pw.length < 8) { message("Password must be at least 8 characters.", false); return; }
+  if (pw !== confirm) { message("Passwords do not match.", false); return; }
+  saving = true; $("saveNewPassword").disabled = true;
+  try {
+    var s = await sb.auth.getSession();
+    if (!s.data || !s.data.session) { message("This reset link is invalid or has expired. Please request a new one.", false); return; }
+
+    /* If the account has 2FA, the authenticator code is required first */
+    var aal = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal.data && aal.data.nextLevel === "aal2" && aal.data.currentLevel !== "aal2") {
+      $("mfaGroup").style.display = "block";
+      var code = $("mfaCode").value.trim();
+      if (!/^\d{6}$/.test(code)) {
+        message("This account uses 2FA. Enter the 6-digit code from your authenticator app, then press Save again.", false);
+        $("mfaCode").focus();
+        return;
       }
-    };
+      var fl = await sb.auth.mfa.listFactors();
+      var factor = fl.data && fl.data.totp && fl.data.totp[0];
+      if (!factor) { message("Could not find your authenticator. Please contact the school.", false); return; }
+      var vr = await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code });
+      if (vr.error) { message("That code is incorrect or has expired. Try the newest code.", false); return; }
+    }
+
+    var res = await sb.auth.updateUser({ password: pw });
+    if (res.error) { message(SIS.errText(res.error), false); return; }
+    await SIS.signOut();
+    SIS.flash("Password updated. You can now log in.");
+    window.location.replace("index.html");
+  } catch (err) {
+    message(SIS.errText(err), false);
+  } finally {
+    saving = false; $("saveNewPassword").disabled = false;
+  }
+};
     $("saveNewPassword").addEventListener("click", save);
     $("confirmNewPassword").addEventListener("keydown", function (e) { if (e.key === "Enter") save(); });
   }
