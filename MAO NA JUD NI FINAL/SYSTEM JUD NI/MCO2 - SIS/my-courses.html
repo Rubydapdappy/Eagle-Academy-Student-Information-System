@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Courses | Eagle Academy</title>
+
+<!-- LOGIN SESSION (keep in this order) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1"></script>
+<script src="js/config.js"></script>
+<script src="js/sis-core.js"></script>
+<script src="js/session.js"></script>
+
+<style>
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+:root{--maroon:#801728;--maroon-dark:#68101e;--bg:#edf5f8;--text:#293546;--muted:#7b8795;--border:#e6edf1}
+body{background:var(--bg);color:var(--text)}
+a{color:inherit;text-decoration:none}
+
+.site-header{position:fixed;top:0;left:0;right:0;height:72px;background:var(--maroon);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 16px;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-logo{width:48px;height:48px;object-fit:contain;background:#fff;border-radius:50%;padding:3px;flex-shrink:0}
+.brand-fallback{display:none;width:48px;height:48px;border-radius:50%;background:#fff;color:var(--maroon);font-weight:700;align-items:center;justify-content:center;flex-shrink:0}
+.brand-title{font-size:15px;font-weight:700;line-height:1.3}
+.brand-subtitle{font-size:11px;color:#f4dce0;margin-top:2px}
+.header-user{text-align:right;line-height:1.5}
+.header-user strong{display:block;font-size:13px}
+.header-user span{font-size:11px;color:#f4dce0}
+
+.sidebar{position:fixed;top:72px;left:0;bottom:0;width:240px;background:var(--maroon-dark);color:#fff;padding:22px 14px;display:flex;flex-direction:column;overflow-y:auto}
+.nav-label{font-size:10px;letter-spacing:1.5px;color:#e8c6cd;margin:0 10px 12px}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav a{display:block;padding:13px 14px;border-radius:8px;font-size:14px;color:#f8e9ec;transition:.2s}
+.nav a:hover,.nav a.active{background:#fff;color:var(--maroon)}
+.nav a.active{font-weight:700}
+.sidebar-footer{margin-top:auto;padding:16px 10px 0;border-top:1px solid rgba(255,255,255,.2);font-size:11px;color:#f4dce0;line-height:1.7}
+
+.main{margin-left:240px;padding-top:72px;min-height:100vh}
+.content{padding:30px 32px 40px}
+
+.breadcrumb{color:var(--muted);font-size:12px;margin-bottom:10px}
+.breadcrumb a{color:var(--maroon)}
+.page-heading{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:18px;margin-bottom:26px}
+.page-heading h1{font-size:27px;margin-bottom:9px}
+.page-heading p{color:var(--muted);font-size:13px;line-height:1.6}
+.badge{background:#fff;border:1px solid var(--border);border-radius:9px;padding:12px 16px;font-size:12px}
+.badge strong{display:block;color:var(--maroon);margin-bottom:5px}
+
+.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:30px}
+.summary-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:22px;box-shadow:0 3px 12px rgba(38,55,77,.04)}
+.summary-label{color:var(--muted);font-size:13px;margin-bottom:8px}
+.summary-value{font-size:27px;font-weight:700}
+.summary-note{color:var(--muted);font-size:11px;margin-top:8px}
+
+.section-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:18px}
+.section-heading h2{font-size:19px}
+.section-heading p{color:var(--muted);font-size:12px;margin-top:6px}
+
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.input{background:#fff;border:1px solid #dce4e9;border-radius:7px;padding:11px 12px;font-size:12px;outline:none}
+.input:focus{border-color:var(--maroon)}
+.empty-state{display:none;padding:35px;text-align:center;color:var(--muted);font-size:13px}
+
+@media (max-width:1050px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:800px){
+  .sidebar{position:static;width:100%;padding:14px}
+  .main{margin-left:0;padding-top:0}
+  .site-header{position:fixed}
+  body{padding-top:72px}
+  .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .nav-label,.sidebar-footer{display:none}
+  .content{padding:22px 16px 32px}
+  .summary-grid{grid-template-columns:1fr}
+  .header-user{display:none}
+  .brand-title{font-size:13px}
+}
+
+/* ===== COURSES ===== */
+.search-box{width:210px}
+.course-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.course-card{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 3px 12px rgba(38,55,77,.04);transition:transform .2s,box-shadow .2s}
+.course-card:hover{transform:translateY(-3px);box-shadow:0 7px 18px rgba(38,55,77,.09)}
+.course-banner{min-height:100px;padding:20px;background:var(--maroon);color:#fff}
+.course-banner.blue{background:#355c7d}
+.course-banner.gold{background:#94712d}
+.course-banner.teal{background:#28766f}
+.course-banner.purple{background:#66518c}
+.course-banner.gray{background:#566273}
+.course-code{font-size:11px;letter-spacing:.6px;opacity:.9;margin-bottom:9px}
+.course-banner h3{font-size:18px;line-height:1.35}
+.course-body{padding:20px}
+.course-detail{margin-bottom:13px;font-size:12px;line-height:1.5}
+.course-detail span{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}
+.course-footer{border-top:1px solid #edf0f3;padding-top:15px;margin-top:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.units{font-size:11px;color:var(--muted)}
+.view-course{border:1px solid var(--maroon);border-radius:6px;padding:9px 12px;background:#fff;color:var(--maroon);font-size:11px;font-weight:700;cursor:pointer}
+.view-course:hover{background:var(--maroon);color:#fff}
+#emptyState{margin-top:15px;background:#fff;border:1px solid var(--border);border-radius:12px}
+
+.modal{display:none;position:fixed;inset:0;z-index:50;background:rgba(20,27,37,.55);padding:20px;align-items:center;justify-content:center}
+.modal.show{display:flex}
+.modal-box{background:#fff;width:100%;max-width:460px;border-radius:12px;padding:26px;box-shadow:0 15px 45px rgba(0,0,0,.18)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:20px}
+.modal-header h2{font-size:20px}
+.close-modal{border:none;background:#f1f3f5;border-radius:6px;padding:8px 12px;cursor:pointer;font-size:12px;font-weight:700}
+.modal-box p{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:12px}
+.modal-box strong{color:var(--text)}
+
+@media (max-width:1150px){.course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:650px){
+  .course-grid{grid-template-columns:1fr}
+  .search-box{width:100%}
+  .tools{width:100%}
+  .tools select{flex:1}
+}
+
+/* ===== LOGOUT ===== */
+.logout-btn{display:block;width:100%;margin-top:auto;padding:13px 14px;border:1px solid rgba(255,255,255,.45);border-radius:8px;background:transparent;color:#fff;font-size:14px;text-align:left;cursor:pointer;transition:.2s}
+.logout-btn:hover{background:#fff;color:var(--maroon)}
+.logout-btn + .sidebar-footer{margin-top:16px}
+.logout-overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(20,27,37,.55);padding:20px;align-items:center;justify-content:center}
+.logout-overlay.show{display:flex}
+.logout-box{background:#fff;width:100%;max-width:400px;border-radius:12px;padding:28px;box-shadow:0 15px 45px rgba(0,0,0,.2);text-align:center}
+.logout-box h2{font-size:20px;margin-bottom:10px;color:var(--text)}
+.logout-box p{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:24px}
+.logout-actions{display:flex;gap:10px;justify-content:center}
+.logout-actions button{flex:1;padding:12px 16px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--maroon)}
+.logout-cancel{background:#fff;color:var(--maroon)}
+.logout-cancel:hover{background:#f7e8eb}
+.logout-confirm{background:var(--maroon);color:#fff}
+.logout-confirm:hover{background:var(--maroon-dark)}
+</style>
+   <link rel="stylesheet" href="css/modern.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand">
+    <img class="brand-logo" src="assets/logo.png" alt="School logo"
+         onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="brand-fallback">EA</div>
+    <div>
+      <div class="brand-title">Eagle Academy</div>
+      <div class="brand-subtitle">Student Information System &middot; Student Portal</div>
+    </div>
+  </div>
+  <div class="header-user">
+    <!-- Filled in automatically with the logged-in student's name -->
+    <strong>Student Name</strong>
+    <span>Student</span>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="nav-label">MAIN MENU</div>
+  <nav class="nav" aria-label="Main navigation">
+    <a href="dashboard.html">Home</a>
+    <a class="active" href="my-courses.html" aria-current="page">My Courses</a>
+    <a href="schedule.html">My Schedule</a>
+    <a href="tuition.html">Tuition</a>
+    <a href="grades.html">Grades</a>
+    <a href="profile.html">My Profile</a>
+  </nav>
+  <button type="button" class="logout-btn" id="logoutBtn">Log Out</button>
+  <div class="sidebar-footer">Eagle Academy<br>Academic Portal</div>
+</aside>
+
+<main class="main">
+  <section class="content">
+
+    <div class="page-heading">
+      <div>
+        <div class="breadcrumb"><a href="dashboard.html">Dashboard</a> &nbsp;/&nbsp; My Courses</div>
+        <h1>My Courses</h1>
+        <p>View your enrolled subjects, course information, instructors, and class schedules.</p>
+      </div>
+      <div class="badge"><strong>Academic Information</strong><span id="semesterText">Current Semester</span></div>
+    </div>
+
+    <div class="summary-grid">
+      <article class="summary-card">
+        <div class="summary-label">Enrolled Courses</div>
+        <div class="summary-value" id="courseCount">0</div>
+        <div class="summary-note">Subjects displayed below</div>
+      </article>
+      <article class="summary-card">
+        <div class="summary-label">Total Units</div>
+        <div class="summary-value" id="totalUnits">0</div>
+        <div class="summary-note">Across all enrolled subjects</div>
+      </article>
+      <article class="summary-card">
+        <div class="summary-label">Academic Status</div>
+        <div class="summary-value" id="enrollStatus" style="font-size:21px;">-</div>
+        <div class="summary-note">Enrollment status</div>
+      </article>
+    </div>
+
+    <div class="section-heading">
+      <div>
+        <h2>My Enrolled Subjects</h2>
+        <p>Search or filter your displayed courses.</p>
+      </div>
+      <div class="tools">
+        <input type="search" class="input search-box" id="courseSearch" placeholder="Search courses..." aria-label="Search courses">
+        <select class="input" id="courseFilter" aria-label="Filter courses">
+          <option value="all">All Courses</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="course-grid" id="courseGrid"></div>
+
+    <div class="empty-state" id="emptyState">No courses to show.</div>
+  </section>
+</main>
+
+<div class="modal" id="courseModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 id="modalTitle">Course Details</h2>
+      <button class="close-modal" id="closeModal" type="button">Close</button>
+    </div>
+    <p><strong>Course Code:</strong> <span id="modalCode"></span></p>
+    <p><strong>Course Name:</strong> <span id="modalName"></span></p>
+    <p><strong>Instructor:</strong> <span id="modalInstructor"></span></p>
+    <p><strong>Schedule:</strong> <span id="modalSchedule"></span></p>
+    <p><strong>Room:</strong> <span id="modalRoom"></span></p>
+    <p><strong>Units:</strong> <span id="modalUnits"></span></p>
+  </div>
+</div>
+
+<!-- LOGOUT CONFIRMATION -->
+<div class="logout-overlay" id="logoutModal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle">
+  <div class="logout-box">
+    <h2 id="logoutTitle">Log Out</h2>
+    <p>Are you sure you want to log out?</p>
+    <div class="logout-actions">
+      <button type="button" class="logout-cancel" id="logoutCancel">Cancel</button>
+      <button type="button" class="logout-confirm" id="logoutConfirm">Yes, Log Out</button>
+    </div>
+  </div>
+</div>
+
+<script type="text/plain" class="sis-page">
+/* ===== COURSES: built from the logged-in student's enrolled subjects (set by the admin) ===== */
+(function () {
+  var USER = window.SIS_USER || {};
+  var SUBJECTS = USER.subjects || [];
+  var BANNERS = ["", "blue", "teal", "gold", "purple", "gray"];
+
+  function el(tag, text, cls) {
+    var n = document.createElement(tag);
+    if (text !== undefined && text !== null) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  }
+  function scheduleText(s) { return SIS.dayText(s) + ", " + SIS.timeRange(s); }
+  function detail(label, value) {
+    var d = el("div", null, "course-detail");
+    d.appendChild(el("span", label));
+    d.appendChild(document.createTextNode(value));
+    return d;
+  }
+
+  var grid = document.getElementById("courseGrid");
+  var searchInput = document.getElementById("courseSearch");
+  var filterSelect = document.getElementById("courseFilter");
+  var emptyState = document.getElementById("emptyState");
+  var modal = document.getElementById("courseModal");
+
+  /* summary cards */
+  var units = SUBJECTS.reduce(function (t, s) { return t + (Number(s.units) || 0); }, 0);
+  document.getElementById("totalUnits").textContent = units;
+  document.getElementById("enrollStatus").textContent = SUBJECTS.length ? "Enrolled" : "Not Enrolled";
+  if (USER.semester && USER.semester !== "Not set") {
+    document.getElementById("semesterText").textContent = USER.semester + (USER.schoolYear && USER.schoolYear !== "Not set" ? ", " + USER.schoolYear : "");
+  }
+
+  /* filter options */
+  SUBJECTS.forEach(function (s) {
+    var o = el("option", s.code); o.value = s.code; filterSelect.appendChild(o);
+  });
+
+  /* cards */
+  var cards = SUBJECTS.map(function (s, i) {
+    var card = el("article", null, "course-card");
+    var banner = el("div", null, "course-banner " + BANNERS[i % BANNERS.length]);
+    banner.appendChild(el("div", s.code, "course-code"));
+    banner.appendChild(el("h3", s.name));
+    var body = el("div", null, "course-body");
+    body.appendChild(detail("Instructor", s.instructor || "To be announced"));
+    body.appendChild(detail("Schedule", scheduleText(s)));
+    if (s.room) body.appendChild(detail("Room", s.room));
+    var footer = el("div", null, "course-footer");
+    footer.appendChild(el("span", "Units: " + s.units, "units"));
+    var btn = el("button", "View Details", "view-course"); btn.type = "button";
+    btn.addEventListener("click", function () { openDetails(s); });
+    footer.appendChild(btn);
+    body.appendChild(footer);
+    card.appendChild(banner); card.appendChild(body);
+    grid.appendChild(card);
+    return { el: card, s: s };
+  });
+
+  function filterCourses() {
+    var text = searchInput.value.toLowerCase().trim();
+    var selected = filterSelect.value;
+    var visible = 0;
+    cards.forEach(function (c) {
+      var okText = c.s.name.toLowerCase().indexOf(text) > -1 || c.s.code.toLowerCase().indexOf(text) > -1;
+      var okCat = selected === "all" || c.s.code === selected;
+      var show = okText && okCat;
+      c.el.style.display = show ? "" : "none";
+      if (show) visible++;
+    });
+    emptyState.textContent = SUBJECTS.length ? "No courses match your search. Try another keyword or filter." : "You have no enrolled subjects yet. Please contact the registrar.";
+    emptyState.style.display = visible === 0 ? "block" : "none";
+    document.getElementById("courseCount").textContent = visible;
+  }
+  searchInput.addEventListener("input", filterCourses);
+  filterSelect.addEventListener("change", filterCourses);
+
+  function openDetails(s) {
+    document.getElementById("modalTitle").textContent = s.name;
+    document.getElementById("modalCode").textContent = s.code;
+    document.getElementById("modalName").textContent = s.name;
+    document.getElementById("modalInstructor").textContent = s.instructor || "To be announced";
+    document.getElementById("modalSchedule").textContent = scheduleText(s);
+    document.getElementById("modalRoom").textContent = s.room || "To be announced";
+    document.getElementById("modalUnits").textContent = s.units;
+    modal.classList.add("show");
+  }
+  function hideModal() { modal.classList.remove("show"); }
+  document.getElementById("closeModal").addEventListener("click", hideModal);
+  modal.addEventListener("click", function (e) { if (e.target === modal) hideModal(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hideModal(); });
+
+  filterCourses();
+})();
+
+/* ===== LOGOUT ===== */
+(function () {
+  var LOGIN_PAGE = "index.html";
+  var modal = document.getElementById("logoutModal");
+  function openLogout() { modal.classList.add("show"); document.getElementById("logoutCancel").focus(); }
+  function closeLogout() { modal.classList.remove("show"); }
+  document.getElementById("logoutBtn").addEventListener("click", openLogout);
+  document.getElementById("logoutCancel").addEventListener("click", closeLogout);
+  modal.addEventListener("click", function (e) { if (e.target === modal) closeLogout(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeLogout(); });
+  document.getElementById("logoutConfirm").addEventListener("click", function () {
+    try { sessionStorage.clear(); } catch (err) {}
+    window.location.replace(LOGIN_PAGE);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin | Eagle Academy</title>
+
+<!-- ADMIN SESSION + SHARED STUDENT DATA (keep in this order) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1"></script>
+<script src="js/config.js"></script>
+<script src="js/sis-core.js"></script>
+<script src="js/admin-session.js"></script>
+
+<style>
+/* ===== SHARED LAYOUT (same look as the student side) ===== */
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+:root{--maroon:#801728;--maroon-dark:#68101e;--bg:#edf5f8;--text:#293546;--muted:#7b8795;--border:#e6edf1;--gold:#d4a62a;--danger:#b3261e}
+body{background:var(--bg);color:var(--text)}
+a{color:inherit;text-decoration:none}
+[hidden]{display:none!important}
+
+.site-header{position:fixed;top:0;left:0;right:0;height:72px;background:var(--maroon);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 16px;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-logo{width:48px;height:48px;object-fit:contain;background:#fff;border-radius:50%;padding:3px;flex-shrink:0}
+.brand-fallback{display:none;width:48px;height:48px;border-radius:50%;background:#fff;color:var(--maroon);font-weight:700;align-items:center;justify-content:center;flex-shrink:0}
+.brand-title{font-size:15px;font-weight:700;line-height:1.3}
+.brand-subtitle{font-size:11px;color:#f4dce0;margin-top:2px}
+.header-user{text-align:right;line-height:1.5}
+.header-user strong{display:block;font-size:13px}
+.header-user span{font-size:11px;color:#f4dce0}
+
+.sidebar{position:fixed;top:72px;left:0;bottom:0;width:240px;background:var(--maroon-dark);color:#fff;padding:22px 14px;display:flex;flex-direction:column;overflow-y:auto}
+.nav-label{font-size:10px;letter-spacing:1.5px;color:#e8c6cd;margin:0 10px 12px}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav a{display:block;padding:13px 14px;border-radius:8px;font-size:14px;color:#f8e9ec;transition:.2s}
+.nav a:hover,.nav a.active{background:#fff;color:var(--maroon)}
+.nav a.active{font-weight:700}
+.sidebar-footer{margin-top:16px;padding:16px 10px 0;border-top:1px solid rgba(255,255,255,.2);font-size:11px;color:#f4dce0;line-height:1.7}
+
+.main{margin-left:240px;padding-top:72px;min-height:100vh}
+.content{padding:30px 32px 40px}
+.breadcrumb{color:var(--muted);font-size:12px;margin-bottom:10px}
+.breadcrumb a{color:var(--maroon)}
+.page-heading{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:18px;margin-bottom:26px}
+.page-heading h1{font-size:27px;margin-bottom:9px}
+.page-heading p{color:var(--muted);font-size:13px;line-height:1.6}
+.badge{background:#fff;border:1px solid var(--border);border-radius:9px;padding:12px 16px;font-size:12px}
+.badge strong{display:block;color:var(--maroon);margin-bottom:5px}
+
+.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:30px}
+.summary-grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.summary-card{background:#fff;border:1px solid var(--border);border-top:3px solid var(--gold);border-radius:12px;padding:22px;box-shadow:0 3px 12px rgba(38,55,77,.04)}
+.summary-label{color:var(--muted);font-size:13px;margin-bottom:8px}
+.summary-value{font-size:27px;font-weight:700}
+.summary-value.due{color:var(--maroon)}
+.summary-note{color:var(--muted);font-size:11px;margin-top:8px}
+
+.section-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:18px}
+.section-heading h2{font-size:19px}
+.section-heading p{color:var(--muted);font-size:12px;margin-top:6px}
+
+.panel{background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 3px 12px rgba(38,55,77,.04);overflow:hidden;margin-bottom:26px}
+.pad{padding:22px}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.input{background:#fff;border:1px solid #dce4e9;border-radius:7px;padding:11px 12px;font-size:12px;outline:none;width:100%}
+.input:focus{border-color:var(--maroon)}
+.tools .input{width:auto;min-width:200px}
+.empty-state{display:none;padding:35px;text-align:center;color:var(--muted);font-size:13px}
+
+@media (max-width:1050px){.summary-grid,.summary-grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:800px){
+  .sidebar{position:static;width:100%;padding:14px}
+  .main{margin-left:0;padding-top:0}
+  body{padding-top:72px}
+  .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .nav-label,.sidebar-footer{display:none}
+  .content{padding:22px 16px 32px}
+  .summary-grid,.summary-grid.four{grid-template-columns:1fr}
+  .header-user{display:none}
+  .brand-title{font-size:13px}
+}
+
+/* ===== LOGOUT ===== */
+.logout-btn{display:block;width:100%;margin-top:auto;padding:13px 14px;border:1px solid rgba(255,255,255,.45);border-radius:8px;background:transparent;color:#fff;font-size:14px;text-align:left;cursor:pointer;transition:.2s}
+.logout-btn:hover{background:#fff;color:var(--maroon)}
+.modal{display:none;position:fixed;inset:0;z-index:100;background:rgba(20,27,37,.55);padding:20px;align-items:center;justify-content:center}
+.modal.show{display:flex}
+.modal-box{background:#fff;width:100%;max-width:420px;border-radius:12px;padding:26px;box-shadow:0 15px 45px rgba(0,0,0,.2);max-height:92vh;overflow-y:auto}
+.modal-box.wide{max-width:600px}
+.modal-box h2{font-size:20px;margin-bottom:10px}
+.modal-box p{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:20px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+
+/* ===== PAGE-SPECIFIC: ADMIN ===== */
+.btn{border:1px solid var(--maroon);border-radius:7px;padding:11px 16px;background:var(--maroon);color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--maroon-dark)}
+.btn.ghost{background:#fff;color:var(--maroon)}
+.btn.ghost:hover{background:var(--maroon);color:#fff}
+.btn.danger{background:#fff;color:var(--danger);border-color:var(--danger)}
+.btn.danger:hover{background:var(--danger);color:#fff}
+.btn.sm{padding:7px 10px;font-size:11px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:680px}
+th{text-align:left;color:var(--maroon);font-size:13px;padding:15px 20px;border-bottom:2px solid var(--border)}
+td{padding:14px 20px;font-size:12px;color:var(--muted);border-bottom:1px solid #edf0f3}
+tr:last-child td{border-bottom:none}
+td.strong{color:var(--text);font-weight:700}
+td.actions{white-space:nowrap;text-align:right}
+td.actions .btn{margin-left:6px}
+td.c,th.c{text-align:center}
+.gin{width:84px;text-align:center}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.form-grid .full{grid-column:1/-1}
+.form-row label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}
+.row-form{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row-form .form-row{flex:1;min-width:140px}
+.msg{font-size:12px;min-height:16px;margin-top:10px;color:var(--danger)}
+.msg.ok{color:#1f7a45}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;font-size:12px;padding:12px 18px;border-radius:8px;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none;z-index:200}
+.toast.show{opacity:1;transform:none}
+.toast.error{background:var(--danger)}
+.ann{padding:18px 22px;border-bottom:1px solid #edf0f3;display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.ann:last-child{border-bottom:none}
+.ann h3{font-size:14px;margin-bottom:6px}
+.ann p{font-size:12px;line-height:1.6;color:var(--muted)}
+.ann .meta{font-size:10px;color:#9aa4af;margin-top:7px}
+.days{display:flex;gap:16px;flex-wrap:wrap}
+.days label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);margin:0}
+@media (max-width:650px){.form-grid{grid-template-columns:1fr}}
+</style>
+   <link rel="stylesheet" href="css/modern.css">
+   <link rel="stylesheet" href="css/validation.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand">
+    <img class="brand-logo" src="assets/logo.png" alt="School logo"
+         onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="brand-fallback">EA</div>
+    <div>
+      <div class="brand-title">Eagle Academy</div>
+      <div class="brand-subtitle">Student Information System &middot; Admin Portal</div>
+    </div>
+  </div>
+  <div class="header-user">
+    <strong id="adminName">Administrator</strong>
+    <span>Admin</span>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="nav-label">ADMIN MENU</div>
+  <nav class="nav" aria-label="Admin navigation">
+    <a href="#dashboard" data-view="dashboard" class="active">Dashboard</a>
+    <a href="#students" data-view="students">Students</a>
+    <a href="#subjects" data-view="subjects">Subjects</a>
+    <a href="#grades" data-view="grades">Grades</a>
+    <a href="#tuition" data-view="tuition">Tuition</a>
+    <a href="#announcements" data-view="announcements">Announcements</a>
+  </nav>
+  <button type="button" class="logout-btn" id="logoutBtn" style="margin-top:auto">Log Out</button>
+  <div class="sidebar-footer">Eagle Academy<br>Admin Portal</div>
+</aside>
+
+<main class="main">
+  <section class="content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="view" id="view-dashboard">
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">Admin / <a href="#dashboard" data-view="dashboard">Dashboard</a></div>
+          <h1>Admin Dashboard</h1>
+          <p>An overview of student accounts and tuition. Changes you make here show up on the student side.</p>
+        </div>
+      </div>
+      <div class="summary-grid four">
+        <article class="summary-card"><div class="summary-label">Total Students</div><div class="summary-value" id="statStudents">0</div><div class="summary-note">All student accounts</div></article>
+        <article class="summary-card"><div class="summary-label">Self-Registered</div><div class="summary-value" id="statRegistered">0</div><div class="summary-note">Created on the register page</div></article>
+        <article class="summary-card"><div class="summary-label">Payments Collected</div><div class="summary-value" id="statPaid">&#8369;0.00</div><div class="summary-note">Across all students</div></article>
+        <article class="summary-card"><div class="summary-label">Outstanding Balance</div><div class="summary-value due" id="statDue">&#8369;0.00</div><div class="summary-note">Still to be paid</div></article>
+      </div>
+      <div class="section-heading"><h2>Recently Added Students</h2></div>
+      <div class="panel"><div class="table-wrap"><table>
+        <thead><tr><th>ID Number</th><th>Name</th><th>Program</th><th>Year Level</th></tr></thead>
+        <tbody id="recentBody"></tbody>
+      </table></div></div>
+    </div>
+
+    <!-- ===== STUDENTS ===== -->
+    <div class="view" id="view-students" hidden>
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">Admin / Students</div>
+          <h1>Students</h1>
+          <p>Add, edit, or remove student accounts and reset passwords.</p>
+        </div>
+        <button type="button" class="btn" id="addStudentBtn">+ Add Student</button>
+      </div>
+      <div class="section-heading">
+        <div><h2>Student Accounts</h2><p>Search by name, ID number, program, or email.</p></div>
+        <div class="tools"><input type="search" class="input" id="studentSearch" placeholder="Search students..." aria-label="Search students"></div>
+      </div>
+      <div class="panel">
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID Number</th><th>Name</th><th>Program</th><th>Year Level</th><th>Status</th><th></th></tr></thead>
+          <tbody id="studentBody"></tbody>
+        </table></div>
+        <div class="empty-state" id="studentEmpty">No students match your search.</div>
+      </div>
+    </div>
+
+    <!-- ===== SUBJECTS ===== -->
+    <div class="view" id="view-subjects" hidden>
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">Admin / Subjects</div>
+          <h1>Enrolled Subjects</h1>
+          <p>Choose a student and set the subjects they are enrolled in. These show on their My Courses, My Schedule, and Grades pages.</p>
+        </div>
+        <button type="button" class="btn" id="addSubjectBtn">+ Add Subject</button>
+      </div>
+      <div class="panel pad">
+        <div class="form-row" style="max-width:420px"><label for="subjectStudent">Student</label><select class="input" id="subjectStudent"></select></div>
+        <div class="summary-note" id="subjectSummary" style="margin-top:12px"></div>
+      </div>
+      <div class="panel">
+        <div class="table-wrap"><table style="min-width:900px">
+          <thead><tr><th>Code</th><th>Subject Name</th><th>Day(s)</th><th>Time</th><th class="c">Units</th><th>Instructor</th><th>Room</th><th></th></tr></thead>
+          <tbody id="subjectBody"></tbody>
+        </table></div>
+        <div class="empty-state" id="subjectEmpty">This student has no subjects yet. Click "+ Add Subject".</div>
+      </div>
+    </div>
+
+    <!-- ===== GRADES ===== -->
+    <div class="view" id="view-grades" hidden>
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">Admin / Grades</div>
+          <h1>Encode Grades</h1>
+          <p>Enter grades on the 75-100 scale. Leave a box empty if it is not released yet.</p>
+        </div>
+      </div>
+      <div class="panel pad">
+        <div class="form-row" style="max-width:420px"><label for="gradeStudent">Student</label><select class="input" id="gradeStudent"></select></div>
+      </div>
+      <div class="panel">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Subject</th><th class="c">Prelim</th><th class="c">Midterm</th><th class="c">Finals</th></tr></thead>
+          <tbody id="gradeBody"></tbody>
+        </table></div>
+        <div class="pad" style="border-top:1px solid #edf0f3"><button type="button" class="btn" id="saveGradesBtn">Save Grades</button><div class="msg" id="gradeMsg"></div></div>
+      </div>
+    </div>
+
+    <!-- ===== TUITION ===== -->
+    <div class="view" id="view-tuition" hidden>
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">Admin / Tuition</div>
+          <h1>Tuition &amp; Payments</h1>
+          <p>Set a student's total tuition and record their payments.</p>
+        </div>
+      </div>
+      <div class="panel pad">
+        <div class="form-row" style="max-width:420px"><label for="tuitionStudent">Student</label><select class="input" id="tuitionStudent"></select></div>
+      </div>
+      <div class="summary-grid">
+        <article class="summary-card"><div class="summary-label">Total Tuition</div><div class="summary-value" id="tTotal">&#8369;0.00</div></article>
+        <article class="summary-card"><div class="summary-label">Amount Paid</div><div class="summary-value" id="tPaid">&#8369;0.00</div></article>
+        <article class="summary-card"><div class="summary-label">Remaining Balance</div><div class="summary-value due" id="tBalance">&#8369;0.00</div></article>
+      </div>
+      <div class="panel pad">
+        <div class="row-form">
+          <div class="form-row"><label for="tTotalInput">Total tuition (&#8369;)</label><input class="input" id="tTotalInput" type="number" min="0" step="0.01"></div>
+          <button type="button" class="btn ghost" id="saveTotalBtn">Save Total</button>
+        </div>
+      </div>
+      <div class="section-heading"><h2>Record a Payment</h2></div>
+      <div class="panel pad">
+        <div class="row-form">
+          <div class="form-row"><label for="payDate">Date</label><input class="input" id="payDate" type="text"></div>
+          <div class="form-row"><label for="payDesc">Description</label><input class="input" id="payDesc" type="text" list="descList" value="Tuition Payment"><datalist id="descList"><option value="Tuition Payment"><option value="Enrollment Payment"></datalist></div>
+          <div class="form-row"><label for="payRef">Reference No.</label><input class="input" id="payRef" type="text"></div>
+          <div class="form-row"><label for="payAmount">Amount (&#8369;)</label><input class="input" id="payAmount" type="number" min="0" step="0.01"></div>
+          <button type="button" class="btn" id="addPaymentBtn">Add Payment</button>
+        </div>
+        <div class="msg" id="tuitionMsg"></div>
+      </div>
+      <div class="section-heading"><h2>Payment History</h2></div>
+      <div class="panel">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Date</th><th>Description</th><th>Reference No.</th><th>Amount</th><th></th></tr></thead>
+          <tbody id="paymentBody"></tbody>
+        </table></div>
+        <div class="empty-state" id="paymentEmpty">No payments recorded for this student yet.</div>
+      </div>
+    </div>
+
+    <!-- ===== ANNOUNCEMENTS ===== -->
+    <div class="view" id="view-announcements" hidden>
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">Admin / Announcements</div>
+          <h1>Announcements</h1>
+          <p>Post announcements that appear on every student's dashboard.</p>
+        </div>
+      </div>
+      <div class="panel pad">
+        <div class="form-grid">
+          <div class="form-row"><label for="annTitle">Title</label><input class="input" id="annTitle" type="text" maxlength="80"></div>
+          <div class="form-row"><label for="annType">Label</label><select class="input" id="annType"><option>System Announcement</option><option>Academic Reminder</option><option>Tuition Notice</option><option>Event</option></select></div>
+          <div class="form-row"><label for="annDate">Event Date (optional)</label><input class="input" id="annDate" type="date"></div>
+          <div class="form-row full"><label for="annBody">Message</label><textarea class="input" id="annBody" rows="3" maxlength="400"></textarea></div>
+        </div>
+        <div class="modal-actions" style="justify-content:flex-start"><button type="button" class="btn" id="postAnnBtn">Post Announcement</button></div>
+        <div class="msg" id="annMsg"></div>
+      </div>
+      <div class="section-heading"><h2>Posted Announcements</h2></div>
+      <div class="panel">
+        <div id="annList"></div>
+        <div class="empty-state" id="annEmpty">No announcements posted yet. Students see the default announcements until you post one.</div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<!-- ADD / EDIT STUDENT -->
+<div class="modal" id="studentModal" role="dialog" aria-modal="true" aria-labelledby="studentModalTitle">
+  <div class="modal-box wide">
+    <h2 id="studentModalTitle">Add Student</h2>
+    <div class="form-grid">
+      <div class="form-row"><label for="sName">Full Name</label><input class="input" id="sName" type="text"></div>
+      <div class="form-row"><label for="sId">ID Number</label><input class="input" id="sId" type="text"></div>
+      <div class="form-row"><label for="sEmail">Email Address</label><input class="input" id="sEmail" type="email"></div>
+      <div class="form-row"><label for="sContact">Contact Number</label><input class="input" id="sContact" type="tel" placeholder="0912-345-6789"></div>
+      <div class="form-row"><label for="sProgramShort">Program (short)</label><input class="input" id="sProgramShort" type="text" placeholder="BS Information Technology"></div>
+      <div class="form-row"><label for="sProgram">Program (full)</label><input class="input" id="sProgram" type="text" placeholder="Bachelor of Science in Information Technology"></div>
+      <div class="form-row"><label for="sYear">Year Level</label><select class="input" id="sYear"><option>Not set</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>5th Year</option></select></div>
+      <div class="form-row"><label for="sStatus">Academic Status</label><select class="input" id="sStatus"><option>Not set</option><option>Regular</option><option>Irregular</option></select></div>
+      <div class="form-row"><label for="sSchoolYear">School Year</label><input class="input" id="sSchoolYear" type="text" placeholder="2026-2027"></div>
+      <div class="form-row"><label for="sSemester">Semester</label><select class="input" id="sSemester"><option>Not set</option><option>1st Semester</option><option>2nd Semester</option><option>Summer</option></select></div>
+      <div class="form-row full"><label for="sPassword" id="sPasswordLabel">Password</label><input class="input" id="sPassword" type="text" autocomplete="off"></div>
+    </div>
+    <div class="msg" id="studentFormMsg"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="closeStudentModal">Cancel</button>
+      <button type="button" class="btn" id="saveStudentBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT SUBJECT -->
+<div class="modal" id="subjectModal" role="dialog" aria-modal="true" aria-labelledby="subjModalTitle">
+  <div class="modal-box wide">
+    <h2 id="subjModalTitle">Add Subject</h2>
+    <div class="form-grid">
+      <div class="form-row"><label for="subjCode">Subject Code</label><input class="input" id="subjCode" type="text" maxlength="20" placeholder="DBMS 2"></div>
+      <div class="form-row"><label for="subjUnits">Units</label><input class="input" id="subjUnits" type="number" min="0.5" max="12" step="0.5" value="3"></div>
+      <div class="form-row full"><label for="subjName">Subject Name</label><input class="input" id="subjName" type="text" placeholder="Advanced Database Management System"></div>
+      <div class="form-row full"><label>Day(s)</label>
+        <div class="days">
+          <label><input type="checkbox" class="subjDay" value="Monday"> Monday</label>
+          <label><input type="checkbox" class="subjDay" value="Tuesday"> Tuesday</label>
+          <label><input type="checkbox" class="subjDay" value="Wednesday"> Wednesday</label>
+          <label><input type="checkbox" class="subjDay" value="Thursday"> Thursday</label>
+          <label><input type="checkbox" class="subjDay" value="Friday"> Friday</label>
+        </div>
+      </div>
+      <div class="form-row"><label for="subjStart">Start Time</label><input class="input" id="subjStart" type="time"></div>
+      <div class="form-row"><label for="subjEnd">End Time</label><input class="input" id="subjEnd" type="time"></div>
+      <div class="form-row"><label for="subjInstructor">Instructor (optional)</label><input class="input" id="subjInstructor" type="text"></div>
+      <div class="form-row"><label for="subjRoom">Room (optional)</label><input class="input" id="subjRoom" type="text" placeholder="Computer Lab 4"></div>
+    </div>
+    <div class="msg" id="subjFormMsg"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="closeSubjModal">Cancel</button>
+      <button type="button" class="btn" id="saveSubjBtn">Save Subject</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal-box">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmText"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="confirmNo">Cancel</button>
+      <button type="button" class="btn danger" id="confirmYes">Yes, Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOGOUT CONFIRMATION -->
+<div class="modal" id="logoutModal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle">
+  <div class="modal-box" style="text-align:center;max-width:400px">
+    <h2 id="logoutTitle">Log Out</h2>
+    <p>Are you sure you want to log out?</p>
+    <div class="modal-actions" style="justify-content:center">
+      <button type="button" class="btn ghost" id="logoutCancel">Cancel</button>
+      <button type="button" class="btn" id="logoutConfirm">Yes, Log Out</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/admin.js"></script>
+<script src="js/validate.js"></script>
+</body>
+</html>

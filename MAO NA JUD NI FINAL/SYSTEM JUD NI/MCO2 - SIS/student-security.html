@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Two-Step Verification | Eagle Academy</title>
+
+<!-- LOGIN SESSION (keep in this order) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1"></script>
+<script src="js/config.js"></script>
+<script src="js/sis-core.js"></script>
+<script src="js/session.js"></script>
+<link rel="stylesheet" href="css/portal.css">
+<link rel="stylesheet" href="css/modern.css">
+<link rel="stylesheet" href="css/validation.css">
+<style>
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:420px}
+th{text-align:left;color:var(--maroon);font-size:13px;padding:14px 20px;border-bottom:2px solid var(--border)}
+td{padding:14px 20px;font-size:12px;color:var(--muted);border-bottom:1px solid #edf0f3}
+tr:last-child td{border-bottom:none}
+td.actions{text-align:right;white-space:nowrap}
+.section-heading{display:flex;justify-content:space-between;align-items:center;margin:26px 0 14px}
+.section-heading h2{font-size:19px}
+.summary-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:0 6px 24px rgba(70,20,32,.06)}
+.status-card{max-width:340px;margin-bottom:6px}
+.status-card .summary-label{color:var(--muted);font-size:13px;margin-bottom:8px}
+.status-card .summary-value{font-size:24px;font-weight:700}
+.status-card .summary-note{color:var(--muted);font-size:11px;margin-top:8px}
+.receipt-btn{border:1px solid var(--maroon);border-radius:6px;padding:7px 10px;background:#fff;color:var(--maroon);font-size:11px;font-weight:700;cursor:pointer}
+.receipt-btn:hover{background:var(--maroon);color:#fff}
+.receipt-btn[disabled]{opacity:.5;cursor:not-allowed}
+.note{color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:12px}
+.qr-box img{width:176px;height:176px;background:#fff;padding:8px;border:1px solid var(--border);border-radius:12px}
+#stuSecSecret{font-size:12px}
+#stuSecMsg{min-height:0;margin:10px 0 0}
+#stuSecMsg:empty{display:none}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand">
+    <img class="brand-logo" src="assets/logo.png" alt="School logo"
+         onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="brand-fallback">EA</div>
+    <div>
+      <div class="brand-title">Eagle Academy</div>
+      <div class="brand-subtitle">Student Information System &middot; Student Portal</div>
+    </div>
+  </div>
+  <div class="header-user">
+    <strong>Student Name</strong>
+    <span>Student</span>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="nav-label">MAIN MENU</div>
+  <nav class="nav" aria-label="Main navigation">
+    <a href="dashboard.html">Home</a>
+    <a href="my-courses.html">My Courses</a>
+    <a href="schedule.html">My Schedule</a>
+    <a href="tuition.html">Tuition</a>
+    <a href="grades.html">Grades</a>
+    <a class="active" href="profile.html" aria-current="page">My Profile</a>
+  </nav>
+  <button type="button" class="logout-btn" id="logoutBtn">Log Out</button>
+  <div class="sidebar-footer">Eagle Academy<br>Academic Portal</div>
+</aside>
+
+<main class="main">
+  <section class="content">
+    <div class="page-heading">
+      <div class="breadcrumb"><a href="dashboard.html">Dashboard</a> &nbsp;/&nbsp; <a href="profile.html">My Profile</a> &nbsp;/&nbsp; Two-Step Verification</div>
+      <h1>Two-Step Verification</h1>
+      <p>After your password, a 6-digit code from your phone is needed to sign in. This keeps your records safe even if someone learns your password.</p>
+    </div>
+
+    <article class="summary-card status-card">
+      <div class="summary-label">Status</div>
+      <div class="summary-value" id="stuSecStatus">-</div>
+      <div class="summary-note" id="stuSecNote"></div>
+    </article>
+
+    <div class="section-heading"><h2>Your devices</h2></div>
+    <section class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Device</th><th>Added</th><th></th></tr></thead>
+          <tbody id="stuSecBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="section-heading"><h2>Add a backup device</h2></div>
+    <section class="panel" style="padding:22px">
+      <p class="note">Link a second phone, so you can still sign in if you lose the first one.</p>
+      <button type="button" class="save-btn" id="stuSecAddBtn">Add a device</button>
+
+      <div id="stuSecEnroll" hidden style="margin-top:18px;max-width:420px">
+        <p class="note">In your authenticator app choose <em>Add account</em>, scan this code, then type the 6-digit code it shows.</p>
+        <div class="qr-box" style="margin:8px 0 10px"><img id="stuSecQr" alt="QR code to link your authenticator app"></div>
+        <p class="note">Can't scan? Type this key: <code id="stuSecSecret"></code></p>
+        <div class="form-row">
+          <label for="stuSecCode">6-digit code</label>
+          <input class="input" id="stuSecCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+        </div>
+        <button type="button" class="save-btn" id="stuSecConfirm">Activate device</button>
+        <button type="button" class="receipt-btn" id="stuSecCancel" style="margin-left:8px;padding:12px 16px">Cancel</button>
+      </div>
+      <div class="form-msg" id="stuSecMsg" role="status" style="margin-top:12px"></div>
+    </section>
+
+    <p class="note" style="margin-top:22px">Lost your phone and have no backup device? Visit the registrar's office with your school ID. They can reset two-step verification, and you will set it up again at your next login.</p>
+  </section>
+</main>
+
+<!-- LOGOUT CONFIRMATION -->
+<div class="logout-overlay" id="logoutModal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle">
+  <div class="logout-box">
+    <h2 id="logoutTitle">Log Out</h2>
+    <p>Are you sure you want to log out?</p>
+    <div class="logout-actions">
+      <button type="button" class="logout-cancel" id="logoutCancel">Cancel</button>
+      <button type="button" class="logout-confirm" id="logoutConfirm">Yes, Log Out</button>
+    </div>
+  </div>
+</div>
+
+<script type="text/plain" class="sis-page">
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function msg(t, ok) { var m = $("stuSecMsg"); m.textContent = t || ""; m.className = "form-msg" + (ok ? " ok" : ""); }
+  var pending = null;
+
+  function el(tag, text) { var n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; }
+
+  async function load() {
+    try {
+      var devices = await SIS.mfa.listVerified();
+      $("stuSecStatus").textContent = devices.length ? "On" : "Off";
+      $("stuSecNote").textContent = devices.length + (devices.length === 1 ? " device linked" : " devices linked");
+      var body = $("stuSecBody"); body.innerHTML = "";
+      devices.forEach(function (d) {
+        var tr = document.createElement("tr");
+        tr.appendChild(el("td", d.friendly_name || "Authenticator"));
+        tr.appendChild(el("td", d.created_at ? new Date(d.created_at).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" }) : ""));
+        var a = el("td"); a.className = "actions";
+        var rm = el("button", "Remove"); rm.type = "button"; rm.className = "receipt-btn";
+        if (devices.length <= 1) { rm.disabled = true; rm.title = "Add another device before removing the last one."; }
+        rm.addEventListener("click", async function () {
+          if (!window.confirm("Remove this device? Codes from it will stop working.")) return;
+          try { await SIS.mfa.remove(d.id); msg("Device removed.", true); load(); }
+          catch (e) { msg(SIS.mfa.friendlyError(e)); }
+        });
+        a.appendChild(rm); tr.appendChild(a); body.appendChild(tr);
+      });
+    } catch (e) { msg(SIS.errText(e, "Could not load your devices.")); }
+  }
+
+  function closeEnroll() { pending = null; $("stuSecEnroll").hidden = true; $("stuSecCode").value = ""; }
+
+  $("stuSecAddBtn").addEventListener("click", async function () {
+    msg("");
+    try {
+      var info = await SIS.mfa.startEnroll();
+      pending = info.factorId;
+      $("stuSecQr").src = info.qr;
+      $("stuSecSecret").textContent = info.secret;
+      $("stuSecEnroll").hidden = false;
+      $("stuSecCode").focus();
+    } catch (e) { msg(SIS.mfa.friendlyError(e)); }
+  });
+  $("stuSecCancel").addEventListener("click", function () { closeEnroll(); msg(""); });
+  $("stuSecConfirm").addEventListener("click", async function () {
+    if (!pending) return;
+    try {
+      await SIS.mfa.confirmEnroll(pending, $("stuSecCode").value.trim());
+      closeEnroll(); msg("New device added.", true); load();
+    } catch (e) { msg(SIS.mfa.friendlyError(e)); }
+  });
+
+  load();
+})();
+</script>
+
+<script>
+/* ===== LOGOUT (the confirm button itself is handled by js/session.js) ===== */
+(function () {
+  var modal = document.getElementById("logoutModal");
+  function openLogout() { modal.classList.add("show"); document.getElementById("logoutCancel").focus(); }
+  function closeLogout() { modal.classList.remove("show"); }
+  document.getElementById("logoutBtn").addEventListener("click", openLogout);
+  document.getElementById("logoutCancel").addEventListener("click", closeLogout);
+  modal.addEventListener("click", function (e) { if (e.target === modal) closeLogout(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeLogout(); });
+})();
+</script>
+<script src="js/validate.js"></script>
+</body>
+</html>
