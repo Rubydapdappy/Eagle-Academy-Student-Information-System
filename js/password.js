@@ -22,7 +22,7 @@
       sending = true; $("resetButton").disabled = true;
       try {
         var res = await sb.auth.resetPasswordForEmail(email, {
-          redirectTo: new URL("reset-password.html", window.location.href).href
+          redirectTo: LIVE_SITE + "reset-password.html"
         });
         if (res.error && /failed to fetch|network|rate limit/i.test(res.error.message)) { message(SIS.errText(res.error), false); return; }
         /* Same answer whether or not the email exists, so nobody can probe for accounts */
