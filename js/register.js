@@ -69,7 +69,7 @@
         password: pw,
         options: {
           data: { student_no: id, name: name },
-          emailRedirectTo: LIVE_SITE + "index.html",
+          emailRedirectTo: "https://rubydapdappy.github.io/Eagle-Academy-Student-Information-System/index.html",
         }
       });
       if (res.error) {
