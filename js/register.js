@@ -20,6 +20,7 @@
 (function () {
   "use strict";
   var LOGIN_PAGE = "index.html";
+  var LIVE_SITE = "https://rubydapdappy.github.io/Eagle-Academy-Student-Information-System/";
 
   var form = document.getElementById("studentRegisterForm");
   if (!form || !window.SIS || !SIS.configured) return;
