@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Login | Eagle Academy</title>
+
+
+    <!-- Google Font -->
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+        rel="stylesheet">
+
+
+    <!-- CSS: exactly these two files, nothing else -->
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/validation.css">
+
+</head>
+
+
+<body>
+
+    <div class="login-page">
+
+        <main class="login-content">
+
+            <!-- Logo -->
+
+            <div class="ea-logo">
+                <img src="assets/logo.png" alt="EA Logo">
+            </div>
+
+            <!-- Title -->
+
+            <h1><span class="school-name">Eagle Academy</span>Admin Portal</h1>
+
+            <div class="input-group">
+
+                <label for="adminUsername">Admin Username</label>
+
+                <input
+                    type="text"
+                    id="adminUsername"
+                    placeholder="Enter your admin username"
+                    autocomplete="username">
+
+            </div>
+
+            <div class="input-group">
+
+                <label for="adminPassword">Password</label>
+
+                <div class="password-wrapper">
+
+                    <input
+                        type="password"
+                        id="adminPassword"
+                        placeholder="Enter your password"
+                        autocomplete="current-password">
+
+                    <button
+                        type="button"
+                        id="adminToggle"
+                        class="password-toggle"
+                        aria-label="Show password">
+                        &#128065;
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- keep this on ONE line, nothing inside, so no empty box shows -->
+            <p id="adminMessage" class="login-message"></p>
+
+            <button type="button" id="adminLoginButton" class="login-button">Log In</button>
+
+            <a href="index.html" class="admin-login">Student Login</a>
+
+        </main>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1"></script>
+    <script src="js/config.js"></script>
+    <script src="js/sis-core.js"></script>
+    <script src="js/admin-session.js"></script>
+    <script src="js/validate.js"></script>
+
+</body>
+
+</html>

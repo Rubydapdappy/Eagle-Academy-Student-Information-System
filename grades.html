@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grades | Eagle Academy</title>
+
+<!-- LOGIN SESSION (keep in this order) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1"></script>
+<script src="js/config.js"></script>
+<script src="js/sis-core.js"></script>
+<script src="js/session.js"></script>
+
+<style>
+/* ===== SHARED LAYOUT (identical on every page) ===== */
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+:root{--maroon:#801728;--maroon-dark:#68101e;--bg:#edf5f8;--text:#293546;--muted:#7b8795;--border:#e6edf1;--gold:#d4a62a}
+body{background:var(--bg);color:var(--text)}
+a{color:inherit;text-decoration:none}
+
+.site-header{position:fixed;top:0;left:0;right:0;height:72px;background:var(--maroon);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 16px;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-logo{width:48px;height:48px;object-fit:contain;background:#fff;border-radius:50%;padding:3px;flex-shrink:0}
+.brand-fallback{display:none;width:48px;height:48px;border-radius:50%;background:#fff;color:var(--maroon);font-weight:700;align-items:center;justify-content:center;flex-shrink:0}
+.brand-title{font-size:15px;font-weight:700;line-height:1.3}
+.brand-subtitle{font-size:11px;color:#f4dce0;margin-top:2px}
+.header-user{text-align:right;line-height:1.5}
+.header-user strong{display:block;font-size:13px}
+.header-user span{font-size:11px;color:#f4dce0}
+
+.sidebar{position:fixed;top:72px;left:0;bottom:0;width:240px;background:var(--maroon-dark);color:#fff;padding:22px 14px;display:flex;flex-direction:column;overflow-y:auto}
+.nav-label{font-size:10px;letter-spacing:1.5px;color:#e8c6cd;margin:0 10px 12px}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav a{display:block;padding:13px 14px;border-radius:8px;font-size:14px;color:#f8e9ec;transition:.2s}
+.nav a:hover,.nav a.active{background:#fff;color:var(--maroon)}
+.nav a.active{font-weight:700}
+.sidebar-footer{margin-top:auto;padding:16px 10px 0;border-top:1px solid rgba(255,255,255,.2);font-size:11px;color:#f4dce0;line-height:1.7}
+
+.main{margin-left:240px;padding-top:72px;min-height:100vh}
+.content{padding:30px 32px 40px}
+
+.breadcrumb{color:var(--muted);font-size:12px;margin-bottom:10px}
+.breadcrumb a{color:var(--maroon)}
+.page-heading{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:18px;margin-bottom:26px}
+.page-heading h1{font-size:27px;margin-bottom:9px}
+.page-heading p{color:var(--muted);font-size:13px;line-height:1.6}
+.badge{background:#fff;border:1px solid var(--border);border-radius:9px;padding:12px 16px;font-size:12px}
+.badge strong{display:block;color:var(--maroon);margin-bottom:5px}
+
+.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:30px}
+.summary-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:22px;box-shadow:0 3px 12px rgba(38,55,77,.04)}
+.summary-label{color:var(--muted);font-size:13px;margin-bottom:8px}
+.summary-value{font-size:27px;font-weight:700}
+.summary-note{color:var(--muted);font-size:11px;margin-top:8px}
+
+.section-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:18px}
+.section-heading h2{font-size:19px}
+.section-heading p{color:var(--muted);font-size:12px;margin-top:6px}
+
+.panel{background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 3px 12px rgba(38,55,77,.04);overflow:hidden}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.input{background:#fff;border:1px solid #dce4e9;border-radius:7px;padding:11px 12px;font-size:12px;outline:none}
+.input:focus{border-color:var(--maroon)}
+.empty-state{display:none;padding:35px;text-align:center;color:var(--muted);font-size:13px}
+
+@media (max-width:1050px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:800px){
+  .sidebar{position:static;width:100%;padding:14px}
+  .main{margin-left:0;padding-top:0}
+  .site-header{position:fixed}
+  body{padding-top:72px}
+  .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .nav-label,.sidebar-footer{display:none}
+  .content{padding:22px 16px 32px}
+  .summary-grid{grid-template-columns:1fr}
+  .header-user{display:none}
+  .brand-title{font-size:13px}
+}
+
+/* ===== LOGOUT ===== */
+.logout-btn{display:block;width:100%;margin-top:auto;padding:13px 14px;border:1px solid rgba(255,255,255,.45);border-radius:8px;background:transparent;color:#fff;font-size:14px;text-align:left;cursor:pointer;transition:.2s}
+.logout-btn:hover{background:#fff;color:var(--maroon)}
+.logout-btn + .sidebar-footer{margin-top:16px}
+.logout-overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(20,27,37,.55);padding:20px;align-items:center;justify-content:center}
+.logout-overlay.show{display:flex}
+.logout-box{background:#fff;width:100%;max-width:400px;border-radius:12px;padding:28px;box-shadow:0 15px 45px rgba(0,0,0,.2);text-align:center}
+.logout-box h2{font-size:20px;margin-bottom:10px;color:var(--text)}
+.logout-box p{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:24px}
+.logout-actions{display:flex;gap:10px;justify-content:center}
+.logout-actions button{flex:1;padding:12px 16px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--maroon)}
+.logout-cancel{background:#fff;color:var(--maroon)}
+.logout-cancel:hover{background:#f7e8eb}
+.logout-confirm{background:var(--maroon);color:#fff}
+.logout-confirm:hover{background:var(--maroon-dark)}
+
+/* ===== PAGE-SPECIFIC: GRADES ===== */
+.summary-card.accent{border-top:3px solid var(--gold)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th{text-align:left;color:var(--maroon);font-size:13px;padding:16px 20px;border-bottom:2px solid var(--border)}
+td{padding:16px 20px;font-size:12px;color:var(--muted);border-bottom:1px solid #edf0f3}
+tr:last-child td{border-bottom:none}
+td.course{color:var(--text)}
+td.course strong{display:block;font-size:13px;margin-bottom:3px}
+th.c,td.c{text-align:center}
+td.final{color:var(--text);font-weight:700;font-size:13px}
+.status{display:inline-block;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700}
+.status.passed{background:#e3f4ea;color:#1f7a45}
+.status.failed{background:#fbe5e8;color:var(--maroon)}
+.status.pending{background:#eef1f4;color:var(--muted)}
+.note-box{margin-top:16px;color:var(--muted);font-size:11px;line-height:1.6}
+</style>
+   <link rel="stylesheet" href="css/modern.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand">
+    <img class="brand-logo" src="assets/logo.png" alt="School logo"
+         onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="brand-fallback">EA</div>
+    <div>
+      <div class="brand-title">Eagle Academy</div>
+      <div class="brand-subtitle">Student Information System &middot; Student Portal</div>
+    </div>
+  </div>
+  <div class="header-user">
+    <!-- Filled in automatically with the logged-in student's name -->
+    <strong>Student Name</strong>
+    <span>Student</span>
+  </div>
+</header>
+
+<aside class="sidebar">
+  <div class="nav-label">MAIN MENU</div>
+  <nav class="nav" aria-label="Main navigation">
+    <a href="dashboard.html">Home</a>
+    <a href="my-courses.html">My Courses</a>
+    <a href="schedule.html">My Schedule</a>
+    <a href="tuition.html">Tuition</a>
+    <a class="active" href="grades.html" aria-current="page">Grades</a>
+    <a href="profile.html">My Profile</a>
+  </nav>
+  <button type="button" class="logout-btn" id="logoutBtn">Log Out</button>
+  <div class="sidebar-footer">Eagle Academy<br>Academic Portal</div>
+</aside>
+
+<main class="main">
+  <section class="content">
+
+    <div class="page-heading">
+      <div>
+        <div class="breadcrumb"><a href="dashboard.html">Dashboard</a> &nbsp;/&nbsp; Grades</div>
+        <h1>My Grades</h1>
+        <p>Check your academic performance for the current semester.</p>
+      </div>
+      <div class="badge"><strong>Academic Information</strong><span data-user="termText"></span></div>
+    </div>
+
+    <div class="summary-grid">
+      <article class="summary-card accent">
+        <div class="summary-label">General Weighted Average</div>
+        <div class="summary-value" id="gwa">-</div>
+        <div class="summary-note">Based on graded subjects (passing is 75)</div>
+      </article>
+      <article class="summary-card accent">
+        <div class="summary-label">Subjects Passed</div>
+        <div class="summary-value" id="passedCount">0</div>
+        <div class="summary-note" id="passedNote"></div>
+      </article>
+      <article class="summary-card accent">
+        <div class="summary-label">Academic Standing</div>
+        <div class="summary-value" id="standing" style="font-size:21px;">-</div>
+        <div class="summary-note">Based on your current average</div>
+      </article>
+    </div>
+
+    <div class="section-heading">
+      <div>
+        <h2>Grade Report</h2>
+        <p>Search or filter your subjects by status.</p>
+      </div>
+      <div class="tools">
+        <input type="search" class="input" id="gradeSearch" placeholder="Search subjects..." aria-label="Search subjects">
+        <select class="input" id="gradeFilter" aria-label="Filter by status">
+          <option value="all">All Status</option>
+          <option value="Passed">Passed</option>
+          <option value="Failed">Failed</option>
+          <option value="Pending">Pending</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th><th class="c">Prelim</th><th class="c">Midterm</th><th class="c">Finals</th><th class="c">Final Grade</th><th class="c">Status</th>
+            </tr>
+          </thead>
+          <tbody id="gradeBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="emptyState">No subjects to show. Try another keyword or filter, or ask the admin to enroll you in subjects.</div>
+    </div>
+
+    <p class="note-box">Scale: 75 to 100, where 75 is the passing grade and below 75 is failing.</p>
+
+  </section>
+</main>
+
+<!-- LOGOUT CONFIRMATION -->
+<div class="logout-overlay" id="logoutModal" role="dialog" aria-modal="true" aria-labelledby="logoutTitle">
+  <div class="logout-box">
+    <h2 id="logoutTitle">Log Out</h2>
+    <p>Are you sure you want to log out?</p>
+    <div class="logout-actions">
+      <button type="button" class="logout-cancel" id="logoutCancel">Cancel</button>
+      <button type="button" class="logout-confirm" id="logoutConfirm">Yes, Log Out</button>
+    </div>
+  </div>
+</div>
+
+<script type="text/plain" class="sis-page">
+/* ===== SUBJECTS: the student's enrolled subjects and grades come from js/students.js ===== */
+var USER = window.SIS_USER || {};
+var GRADES = (USER.subjects || []).map(function (s) {
+  var sc = (USER.grades && USER.grades[s.code]) || [null, null, null];
+  return { code: s.code, name: s.name, units: Number(s.units) || 0, prelim: sc[0], midterm: sc[1], finals: sc[2] };
+});
+var PASSING_GRADE = 75;   /* 75-100 grading system */
+
+/* ===== GRADES LOGIC ===== */
+(function () {
+  function fmt(n) { return n === null ? "-" : n.toFixed(2); }
+  function round2(n) { return Math.round(n * 100) / 100; }
+
+  GRADES.forEach(function (g) {
+    var all = g.prelim !== null && g.midterm !== null && g.finals !== null;
+    g.final = all ? round2((g.prelim + g.midterm + g.finals) / 3) : null;
+    g.status = g.final === null ? "Pending" : (g.final >= PASSING_GRADE ? "Passed" : "Failed");
+  });
+
+  var graded = GRADES.filter(function (g) { return g.final !== null; });
+  var passed = GRADES.filter(function (g) { return g.status === "Passed"; });
+  var units = graded.reduce(function (s, g) { return s + g.units; }, 0);
+  var gwa = units ? graded.reduce(function (s, g) { return s + g.final * g.units; }, 0) / units : null;
+
+  document.getElementById("gwa").textContent = gwa === null ? "-" : gwa.toFixed(2);
+  document.getElementById("passedCount").textContent = passed.length;
+  document.getElementById("passedNote").textContent = "Out of " + GRADES.length + " enrolled subjects";
+  var standing = "No grades yet";
+  if (gwa !== null) standing = gwa >= 90 ? "Dean's Lister Range" : (gwa >= PASSING_GRADE ? "Good Standing" : "Needs Improvement");
+  document.getElementById("standing").textContent = standing;
+
+  var body = document.getElementById("gradeBody");
+  var empty = document.getElementById("emptyState");
+  var search = document.getElementById("gradeSearch");
+  var filter = document.getElementById("gradeFilter");
+
+  function cell(text, cls) { var td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; return td; }
+
+  function render() {
+    var q = search.value.toLowerCase().trim();
+    var f = filter.value;
+    var rows = GRADES.filter(function (g) {
+      var matchText = g.code.toLowerCase().includes(q) || g.name.toLowerCase().includes(q);
+      return matchText && (f === "all" || g.status === f);
+    });
+    body.innerHTML = "";
+    rows.forEach(function (g) {
+      var tr = document.createElement("tr");
+      var c = document.createElement("td"); c.className = "course";
+      var s = document.createElement("strong"); s.textContent = g.code;
+      c.appendChild(s); c.appendChild(document.createTextNode(g.name));
+      tr.appendChild(c);
+      tr.appendChild(cell(fmt(g.prelim), "c"));
+      tr.appendChild(cell(fmt(g.midterm), "c"));
+      tr.appendChild(cell(fmt(g.finals), "c"));
+      tr.appendChild(cell(fmt(g.final), "c final"));
+      var st = document.createElement("td"); st.className = "c";
+      var pill = document.createElement("span");
+      pill.className = "status " + g.status.toLowerCase(); pill.textContent = g.status;
+      st.appendChild(pill); tr.appendChild(st);
+      body.appendChild(tr);
+    });
+    empty.style.display = rows.length ? "none" : "block";
+  }
+  search.addEventListener("input", render);
+  filter.addEventListener("change", render);
+
+  render();
+})();
+
+/* ===== LOGOUT ===== */
+(function () {
+  var LOGIN_PAGE = "index.html";
+  var modal = document.getElementById("logoutModal");
+  function openLogout() { modal.classList.add("show"); document.getElementById("logoutCancel").focus(); }
+  function closeLogout() { modal.classList.remove("show"); }
+  document.getElementById("logoutBtn").addEventListener("click", openLogout);
+  document.getElementById("logoutCancel").addEventListener("click", closeLogout);
+  modal.addEventListener("click", function (e) { if (e.target === modal) closeLogout(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeLogout(); });
+  document.getElementById("logoutConfirm").addEventListener("click", function () {
+    try { sessionStorage.clear(); } catch (err) {}
+    window.location.replace(LOGIN_PAGE);
+  });
+})();
+</script>
+</body>
+</html>
