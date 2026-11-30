@@ -5,6 +5,7 @@
   "use strict";
   if (!window.SIS || !SIS.configured) return;
   var sb = SIS_DB;
+  var LIVE_SITE = "https://rubydapdappy.github.io/Eagle-Academy-Student-Information-System/";
   function $(id) { return document.getElementById(id); }
   function message(text, ok) {
     var m = $("resetMessage");
