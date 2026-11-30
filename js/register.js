@@ -82,7 +82,7 @@
         else if (/weak_password|password/i.test(code + " " + em)) message(em, false);
         else if (/email.*(invalid|address)|validate/i.test(code + " " + em)) message("Enter a valid email address.", false);
         else if (/ID number is already registered/i.test(em)) message("That ID number is already registered.", false);
-        else { console.error("Sign-up error:", res.error); message("Could not create account ", false); }
+        else { console.error("Sign-up error:", res.error); message("Could not create account: " + (em || "unknown error"), false);
         return;
       }
       /* Supabase hides existing confirmed emails: it "succeeds" but returns no identities. */
