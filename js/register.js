@@ -53,7 +53,9 @@
     if (pw !== confirm) { message("Passwords do not match.", false); return; }
 
     busy = true;
-    var btn = form.querySelector("button[type=submit]"); if (btn) btn.disabled = true;
+    var btn = form.querySelector("button[type=submit]");
+    if (btn) btn.disabled = true;
+
     try {
       /* 1. Ask the database whether the ID number or email is really taken,
             so the message names the real problem (needs supabase/fix-registration.sql). */
@@ -69,34 +71,49 @@
         password: pw,
         options: {
           data: { student_no: id, name: name },
-          emailRedirectTo: "https://rubydapdappy.github.io/Eagle-Academy-Student-Information-System/index.html",
+          emailRedirectTo: LIVE_SITE + "index.html"
         }
       });
+
       if (res.error) {
-        var em = res.error.message || "", code = res.error.code || "", status = res.error.status;
-        if (/failed to fetch|network/i.test(em)) message(SIS.errText(res.error), false);
-        else if (code === "over_email_send_rate_limit" || status === 429 || /rate limit|too many|security purposes/i.test(em))
+        var em = res.error.message || "";
+        var code = res.error.code || "";
+        var status = res.error.status;
+
+        if (/failed to fetch|network/i.test(em)) {
+          message(SIS.errText(res.error), false);
+        } else if (code === "over_email_send_rate_limit" || status === 429 || /rate limit|too many|security purposes/i.test(em)) {
           message("Too many sign-up emails were sent. Please wait a few minutes (or an hour) and try again.", false);
-        else if (code === "user_already_exists" || /already (registered|been registered)/i.test(em))
+        } else if (code === "user_already_exists" || /already (registered|been registered)/i.test(em)) {
           message("That email address is already registered.", false);
-        else if (/weak_password|password/i.test(code + " " + em)) message(em, false);
-        else if (/email.*(invalid|address)|validate/i.test(code + " " + em)) message("Enter a valid email address.", false);
-        else if (/ID number is already registered/i.test(em)) message("That ID number is already registered.", false);
-        else { console.error("Sign-up error:", res.error); message("Could not create account: " + (em || "unknown error"), false);
+        } else if (/weak_password|password/i.test(code + " " + em)) {
+          message(em, false);
+        } else if (/email.*(invalid|address)|validate/i.test(code + " " + em)) {
+          message("Enter a valid email address.", false);
+        } else if (/ID number is already registered/i.test(em)) {
+          message("That ID number is already registered.", false);
+        } else {
+          console.error("Sign-up error:", res.error);
+          message("Could not create account: " + (em || "unknown error"), false);
+        }
         return;
       }
+
       /* Supabase hides existing confirmed emails: it "succeeds" but returns no identities. */
       if (res.data && res.data.user && Array.isArray(res.data.user.identities) && res.data.user.identities.length === 0) {
         message("That email address is already registered.", false);
         return;
       }
+
       SIS.flash("Account created. You can log in once the school approves your registration.");
       message("Account created! Redirecting...", true);
       setTimeout(function () { window.location.replace(LOGIN_PAGE); }, 2500);
+
     } catch (err) {
       message(SIS.errText(err), false);
     } finally {
-      busy = false; if (btn) btn.disabled = false;
+      busy = false;
+      if (btn) btn.disabled = false;
     }
   });
 })();
