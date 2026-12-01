@@ -21,6 +21,7 @@
   "use strict";
   var LOGIN_PAGE = "index.html";
   var LIVE_SITE = "https://rubydapdappy.github.io/Eagle-Academy-Student-Information-System/";
+  var ID_ERROR = "ID number must contain numbers only.";
 
   var form = document.getElementById("studentRegisterForm");
   if (!form || !window.SIS || !SIS.configured) return;
@@ -33,6 +34,15 @@
     m.textContent = text;
     m.style.color = ok ? "#1f7a45" : "#b3261e";
   }
+
+  /* Warn right away when something other than a number is typed in the ID field */
+  $("registerStudentId").addEventListener("input", function () {
+    if (/\D/.test(this.value)) {
+      message(ID_ERROR, false);
+    } else if ($("registerMessage").textContent === ID_ERROR) {
+      message("", true);
+    }
+  });
 
   var busy = false;
   form.addEventListener("submit", async function (e) {
@@ -47,7 +57,8 @@
 
     if (!name || !id || !email || !pw || !confirm) { message("Please fill in all fields.", false); return; }
     if (name.split(" ").length < 2) { message("Please enter your first and last name.", false); return; }
-    if (!/^[A-Za-z0-9-]{4,20}$/.test(id)) { message("ID number must be 4-20 letters, numbers, or hyphens.", false); return; }
+    if (!/^\d+$/.test(id)) { message(ID_ERROR, false); return; }
+    if (id.length < 4 || id.length > 20) { message("ID number must be 4 to 20 digits.", false); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { message("Enter a valid email address.", false); return; }
     if (pw.length < 8) { message("Password must be at least 8 characters.", false); return; }
     if (pw !== confirm) { message("Passwords do not match.", false); return; }
