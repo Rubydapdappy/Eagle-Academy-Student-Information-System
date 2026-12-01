@@ -11,8 +11,6 @@
 
   function $(id) { return document.getElementById(id); }
   if (!$("loginButton") || !window.SIS || !SIS.configured) return;
-  /* Always send email links to the live site, even when testing on Live Server */
-  var LIVE_SITE = "https://rubydapdappy.github.io/Eagle-Academy-Student-Information-System/";
   var sb = SIS_DB;
   var mfa = SIS.mfa;
 
@@ -180,14 +178,17 @@
       /* 1. Turn the ID number into the account email */
       var look = await sb.rpc("login_email", { p_student_no: id });
       if (look.error) throw look.error;
-      if (!look.data) { message("Incorrect ID number or password.", false); return; }
+      if (!look.data) {
+        message("No account is registered with that ID number. Please register first.", false);
+        return;
+      }
 
       /* 2. The server checks the password */
       var res = await sb.auth.signInWithPassword({ email: look.data, password: pw });
       if (res.error) {
         if (/not confirmed/i.test(res.error.message)) message("Please verify your email first. Check your inbox for the confirmation link.", false);
         else if (/failed to fetch|network/i.test(res.error.message)) message(SIS.errText(res.error), false);
-        else message("Incorrect ID number or password.", false);
+        else message("Incorrect password. Please try again.", false);
         return;
       }
 
