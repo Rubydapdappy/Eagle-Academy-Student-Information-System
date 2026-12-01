@@ -268,11 +268,24 @@
     return { emailPending: emailPending };
   };
 
-  /* Change password: re-check the current one first */
+    /* Change password: re-check the current one first.
+     The check uses a separate temporary client, so the student's real (2FA-verified)
+     session is not replaced and the password update is still allowed. */
   SIS.changePassword = async function (current, next) {
     var u = fail(await sb.auth.getUser()).data.user;
-    var chk = await sb.auth.signInWithPassword({ email: u.email, password: current });
+
+    var checker = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storageKey: "sis-password-check"
+      }
+    });
+    var chk = await checker.auth.signInWithPassword({ email: u.email, password: current });
     if (chk.error) throw new Error("Your current password is incorrect.");
+    try { await checker.auth.signOut({ scope: "local" }); } catch (e) {}
+
     fail(await sb.auth.updateUser({ password: next }));
   };
 })();
